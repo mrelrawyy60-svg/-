@@ -1,0 +1,180 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Stores the child hero's profile, stars, daily prayers, Quran progress, family gathering plan, and completed lessons.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Child hero display name."
+        },
+        "avatarIndex": {
+          "type": "integer",
+          "description": "Selected avatar index (0 to 3)."
+        },
+        "totalStars": {
+          "type": "integer",
+          "description": "Total earned reward stars."
+        },
+        "sorterBestScore": {
+          "type": "integer",
+          "description": "Best score in Halal/Haram sorter mini-game."
+        },
+        "quizBestScore": {
+          "type": "integer",
+          "description": "Best score in smart behavior quiz."
+        },
+        "matchBestMoves": {
+          "type": "integer",
+          "description": "Best move count in memory match game."
+        },
+        "dailyChallengeDay": {
+          "type": "string",
+          "description": "YYYY-MM-DD key of the last completed daily challenge."
+        },
+        "completedLessonIds": {
+          "type": "array",
+          "description": "List of completed lesson identifiers."
+        },
+        "recitedSurahIds": {
+          "type": "array",
+          "description": "List of recited Surah identifiers."
+        },
+        "writtenAyahCount": {
+          "type": "integer",
+          "description": "Count of Ayahs traced in the writing pad."
+        },
+        "prayedTodayDay": {
+          "type": "string",
+          "description": "YYYY-MM-DD key for daily prayer tracking."
+        },
+        "prayedTodayIds": {
+          "type": "array",
+          "description": "Prayer slot IDs completed on prayedTodayDay."
+        },
+        "familyTimeId": {
+          "type": "string",
+          "description": "Selected family gathering time slot ID."
+        },
+        "familyHadithId": {
+          "type": "string",
+          "description": "Selected family gathering Hadith ID."
+        },
+        "familyGatheringCount": {
+          "type": "integer",
+          "description": "Total planned family gatherings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "avatarIndex",
+        "totalStars",
+        "sorterBestScore",
+        "quizBestScore",
+        "matchBestMoves",
+        "dailyChallengeDay",
+        "completedLessonIds",
+        "recitedSurahIds",
+        "writtenAyahCount",
+        "prayedTodayDay",
+        "prayedTodayIds",
+        "familyTimeId",
+        "familyHadithId",
+        "familyGatheringCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserCustomPath": {
+      "title": "UserCustomPath",
+      "description": "Custom or peer-imported interactive learning path belonging to the signed-in user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching parent userId."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the custom learning path."
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Hero name of the path creator."
+        },
+        "themeIndex": {
+          "type": "integer",
+          "description": "Visual theme index (0 to 3)."
+        },
+        "stations": {
+          "type": "array",
+          "description": "Ordered list of station maps in the path."
+        },
+        "completedIndices": {
+          "type": "array",
+          "description": "Completed station zero-based indices."
+        },
+        "peerImported": {
+          "type": "boolean",
+          "description": "Whether the path was imported from a peer share code."
+        },
+        "shareCode": {
+          "type": "string",
+          "description": "Encoded MASAR1 share string."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "creatorName",
+        "themeIndex",
+        "stations",
+        "completedIndices",
+        "peerImported",
+        "shareCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProgress"
+      },
+      "description": "User-isolated hero progress and preferences document."
+    },
+    "/users/{userId}/paths/{pathId}": {
+      "schema": {
+        "$ref": "#/entities/UserCustomPath"
+      },
+      "description": "User-owned custom and peer-imported learning paths."
+    }
+  }
+}

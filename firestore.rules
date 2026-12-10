@@ -1,0 +1,155 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list &&
+             arr.size() <= maxLen &&
+             (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidIntList(arr, maxLen) {
+      return arr is list &&
+             arr.size() <= maxLen &&
+             (arr.size() == 0 || arr[0] is int);
+    }
+
+    function isValidUserProgress(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 30 &&
+             data.avatarIndex is int && data.avatarIndex >= 0 && data.avatarIndex <= 3 &&
+             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 1000000 &&
+             data.sorterBestScore is int && data.sorterBestScore >= 0 && data.sorterBestScore <= 10000 &&
+             data.quizBestScore is int && data.quizBestScore >= 0 && data.quizBestScore <= 10000 &&
+             data.matchBestMoves is int && data.matchBestMoves >= 0 && data.matchBestMoves <= 1000 &&
+             data.dailyChallengeDay is string && data.dailyChallengeDay.size() <= 20 &&
+             isValidStringList(data.completedLessonIds, 100) &&
+             isValidStringList(data.recitedSurahIds, 50) &&
+             data.writtenAyahCount is int && data.writtenAyahCount >= 0 && data.writtenAyahCount <= 100000 &&
+             data.prayedTodayDay is string && data.prayedTodayDay.size() <= 20 &&
+             isValidStringList(data.prayedTodayIds, 10) &&
+             data.familyTimeId is string && data.familyTimeId.size() <= 40 &&
+             data.familyHadithId is string && data.familyHadithId.size() <= 40 &&
+             data.familyGatheringCount is int && data.familyGatheringCount >= 0 && data.familyGatheringCount <= 100000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserCustomPath(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 40 &&
+             data.themeIndex is int && data.themeIndex >= 0 && data.themeIndex <= 3 &&
+             data.stations is list && data.stations.size() >= 1 && data.stations.size() <= 20 && data.stations[0] is map &&
+             isValidIntList(data.completedIndices, 20) &&
+             data.peerImported is bool &&
+             data.shareCode is string && data.shareCode.size() <= 16000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId) && isValidId(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'avatarIndex', 'totalStars',
+                         'sorterBestScore', 'quizBestScore', 'matchBestMoves',
+                         'dailyChallengeDay', 'completedLessonIds', 'recitedSurahIds',
+                         'writtenAyahCount', 'prayedTodayDay', 'prayedTodayIds',
+                         'familyTimeId', 'familyHadithId', 'familyGatheringCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'avatarIndex', 'totalStars',
+                         'sorterBestScore', 'quizBestScore', 'matchBestMoves',
+                         'dailyChallengeDay', 'completedLessonIds', 'recitedSurahIds',
+                         'writtenAyahCount', 'prayedTodayDay', 'prayedTodayIds',
+                         'familyTimeId', 'familyHadithId', 'familyGatheringCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProgress(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidUserProgress(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Update hero identity
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatarIndex', 'updatedAt']) ||
+                         // Action: Update learning, prayer, Quran, game, or family gathering progress
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'totalStars', 'sorterBestScore', 'quizBestScore', 'matchBestMoves',
+                           'dailyChallengeDay', 'completedLessonIds', 'recitedSurahIds',
+                           'writtenAyahCount', 'prayedTodayDay', 'prayedTodayIds',
+                           'familyTimeId', 'familyHadithId', 'familyGatheringCount', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /paths/{pathId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(pathId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(pathId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'creatorName', 'themeIndex',
+                           'stations', 'completedIndices', 'peerImported',
+                           'shareCode', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'creatorName', 'themeIndex',
+                           'stations', 'completedIndices', 'peerImported',
+                           'shareCode', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidUserCustomPath(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidUserCustomPath(incoming()) &&
+                         isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(pathId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['completedIndices', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(pathId);
+      }
+    }
+  }
+}
